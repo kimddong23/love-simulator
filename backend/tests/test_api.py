@@ -152,6 +152,11 @@ class TestRankingEndpoints:
         [
             [],
             {"scenario_name": "female-friend", "nickname": "A", "score": 10},
+            {
+                "scenario_name": "female-friend",
+                "nickname": "nickname-too-long",
+                "score": 10,
+            },
             {"scenario_name": "female-friend", "nickname": "bad!", "score": 10},
             {"scenario_name": "female-friend", "nickname": "Tester", "score": "10"},
             {"scenario_name": "missing", "nickname": "Tester", "score": 10},

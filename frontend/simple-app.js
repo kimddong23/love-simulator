@@ -499,8 +499,8 @@ class LoveSimulator {
         const input = document.getElementById("nickname-input");
         const button = document.getElementById("submit-ranking-button");
         const nickname = input.value.trim();
-        if (!/^[가-힣a-zA-Z0-9_ ]{2,20}$/.test(nickname)) {
-            this.notify("닉네임은 2~20자의 한글, 영문, 숫자, 밑줄, 공백만 사용할 수 있습니다.");
+        if (!/^[가-힣a-zA-Z0-9_ ]{2,12}$/.test(nickname)) {
+            this.notify("닉네임은 2~12자의 한글, 영문, 숫자, 밑줄, 공백만 사용할 수 있습니다.");
             input.focus();
             return;
         }

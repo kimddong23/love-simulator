@@ -311,7 +311,7 @@ def add_ranking():
     Rate Limiting: 분당 50개 요청으로 제한
 
     Request Body:
-        nickname (str): 닉네임 (2-20자)
+        nickname (str): 닉네임 (2-12자)
         score (int): 점수 (0-100)
         scenario_name (str): 시나리오 이름
         play_time (int, optional): 플레이 시간(초)
@@ -339,8 +339,8 @@ def add_ranking():
     if not isinstance(nickname, str):
         abort(400, description="닉네임 형식이 잘못되었습니다.")
     nickname = nickname.strip()
-    if not 2 <= len(nickname) <= 20:
-        abort(400, description="닉네임은 2자에서 20자 사이여야 합니다.")
+    if not 2 <= len(nickname) <= 12:
+        abort(400, description="닉네임은 2자에서 12자 사이여야 합니다.")
     if not re.fullmatch(r"[가-힣a-zA-Z0-9_ ]+", nickname):
         abort(
             400,
