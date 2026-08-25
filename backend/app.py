@@ -46,6 +46,13 @@ IS_PRODUCTION = os.environ.get("FLASK_ENV") == "production"
 DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
 
 
+def validate_production_secret_key(secret_key):
+    if not secret_key or secret_key == DEFAULT_SECRET_KEY or len(secret_key) < 32:
+        raise RuntimeError(
+            "Production requires a non-development SECRET_KEY of at least 32 characters."
+        )
+
+
 def normalize_production_origin(origin):
     parsed_origin = urlparse(origin)
     try:
@@ -84,8 +91,7 @@ if IS_PRODUCTION:
         for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
         if origin.strip()
     ]
-    if not secret_key or secret_key == DEFAULT_SECRET_KEY:
-        raise RuntimeError("Production requires a non-development SECRET_KEY.")
+    validate_production_secret_key(secret_key)
     if not configured_origins:
         raise RuntimeError("Production requires CORS_ALLOWED_ORIGINS.")
     allowed_origins = [
@@ -227,7 +233,6 @@ class Ranking(db.Model):
         nullable=False,
         index=True,
     )
-    ip_address = db.Column(db.String(45))
 
 
 # ===== API 엔드포인트 =====
@@ -338,7 +343,8 @@ def add_ranking():
     nickname = data["nickname"]
     if not isinstance(nickname, str):
         abort(400, description="닉네임 형식이 잘못되었습니다.")
-    nickname = nickname.strip()
+    if nickname != nickname.strip():
+        abort(400, description="닉네임 앞뒤에 공백을 사용할 수 없습니다.")
     if not 2 <= len(nickname) <= 12:
         abort(400, description="닉네임은 2자에서 12자 사이여야 합니다.")
     if not re.fullmatch(r"[가-힣a-zA-Z0-9_ ]+", nickname):
@@ -378,7 +384,6 @@ def add_ranking():
             scenario_title=scenario.title,
             play_time=optional_values.get("play_time"),
             choices_count=optional_values.get("choices_count"),
-            ip_address=get_remote_address(),
         )
         db.session.add(new_ranking)
         db.session.commit()

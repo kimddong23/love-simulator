@@ -129,14 +129,15 @@ def load_seed_data(data_dir=DEFAULT_DATA_DIR):
 
 def seed_data(reset=True, data_dir=DEFAULT_DATA_DIR):
     """Validate scenario files, then atomically replace rows when requested."""
-    scenarios = load_seed_data(data_dir)
     with app.app_context():
         db.create_all()
         has_scenarios = db.session.query(Scenario.id).first() is not None
+        has_rankings = db.session.query(Ranking.id).first() is not None
         db.session.rollback()
-        if not reset and has_scenarios:
+        if not reset and (has_scenarios or has_rankings):
             return False
 
+        scenarios = load_seed_data(data_dir)
         try:
             with db.session.begin():
                 db.session.query(Choice).delete()
@@ -179,9 +180,10 @@ def seed_data(reset=True, data_dir=DEFAULT_DATA_DIR):
 def seed_if_empty(data_dir=DEFAULT_DATA_DIR):
     with app.app_context():
         db.create_all()
-        is_empty = db.session.query(Scenario.id).first() is None
+        has_scenarios = db.session.query(Scenario.id).first() is not None
+        has_rankings = db.session.query(Ranking.id).first() is not None
         db.session.rollback()
-    if not is_empty:
+    if has_scenarios or has_rankings:
         return False
     return seed_data(reset=True, data_dir=data_dir)
 

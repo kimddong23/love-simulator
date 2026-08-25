@@ -8,8 +8,6 @@
   <img src="docs/gifs/homepage-scroll.gif" width="360" alt="Love Simulator 메인 화면을 위에서 아래로 스크롤하는 모습">
 </p>
 
-메인 화면 GIF는 좌우 여백을 제거한 `900×1900` 고해상도 캡처로, 세 시나리오 카드를 위에서 아래로 보여줍니다.
-
 ## 핵심 기능
 
 - **세 가지 스토리**: 여사친, 남사친, 선생님 시나리오
@@ -21,27 +19,17 @@
 
 ## 시나리오 플레이
 
-각 GIF는 Chrome에서 시나리오 선택부터 엔딩과 결과 화면까지 실제로 진행한 고해상도 플레이 기록입니다.
-
 ### 여사친
 
-<img src="docs/gifs/female-friend.gif" width="420" alt="여사친 시나리오에서 선택 화면부터 대화, 엔딩, 결과 화면까지 진행하는 17초 GIF">
-
-선택 화면 → 대화 선택 → 엔딩 → 결과 화면 순서로 진행합니다.
+<img src="docs/gifs/female-friend.gif" width="420" alt="여사친 시나리오 플레이">
 
 ### 남사친
 
-<img src="docs/gifs/male-friend.gif" width="420" alt="남사친 시나리오에서 선택 화면부터 대화, 엔딩, 결과 화면까지 진행하는 16초 GIF">
-
-선택 화면 → 대화 선택 → 엔딩 → 결과 화면 순서로 진행합니다.
+<img src="docs/gifs/male-friend.gif" width="420" alt="남사친 시나리오 플레이">
 
 ### 선생님
 
-<img src="docs/gifs/teacher.gif" width="420" alt="선생님 시나리오에서 선택 화면부터 대화, 엔딩, 결과 화면까지 진행하는 15초 GIF">
-
-선택 화면 → 대화 선택 → 엔딩 → 결과 화면 순서로 진행합니다.
-
-> 콘텐츠 안내: 선생님 시나리오는 학업과 진로 멘토링을 소재로 하며, 로맨스 또는 성적 관계를 묘사하지 않습니다.
+<img src="docs/gifs/teacher.gif" width="420" alt="선생님 시나리오 플레이">
 
 ## 빠른 시작
 
@@ -114,7 +102,7 @@ python backend/seed.py
 }
 ```
 
-`nickname`은 2자 이상 12자 이하의 한글·영문·숫자·밑줄·공백만 허용합니다. `score`는 0부터 100까지의 정수여야 합니다. 서버는 `scenario_name`을 검증한 뒤 시나리오 제목을 직접 결정합니다.
+`nickname`은 2자 이상 12자 이하의 완성형 한글(`가-힣`)·영문·숫자·밑줄·공백만 허용합니다. 앞뒤 공백은 사용할 수 없습니다. `score`는 0부터 100까지의 정수여야 합니다. 서버는 `scenario_name`을 검증한 뒤 시나리오 제목을 직접 결정합니다.
 
 ### 리더보드 공개 범위
 
@@ -134,7 +122,7 @@ docker compose up --build
 | 환경 변수 | 설명 |
 | --- | --- |
 | `FLASK_ENV=production` | 프로덕션 보안 검증 활성화 |
-| `SECRET_KEY` | 충분히 긴 무작위 비밀키 |
+| `SECRET_KEY` | 32자 이상 무작위 비밀키 |
 | `CORS_ALLOWED_ORIGINS` | 쉼표로 구분한 실제 HTTPS 브라우저 원점 |
 | `HOST_PORT` | 호스트에 공개할 포트. 컨테이너 내부 포트는 항상 8000 |
 | `DATABASE_URL` | 선택 사항. 기본값은 영속 SQLite 볼륨 |
@@ -148,7 +136,7 @@ Compose는 SQLite 데이터 볼륨과 Redis 기반 요청 제한 저장소를 �
 python -m pytest backend/tests -q
 ```
 
-현재 API·시드·라우팅 검증은 37개 테스트로 구성되어 있습니다. Chrome 기반 점검에서는 세 시나리오의 모든 선택지 82개를 실행하고, 게임 진행·랭킹 등록·콘솔·네트워크 오류를 확인했습니다.
+API·시드·라우팅 동작은 테스트로 확인합니다.
 
 ## 구조
 

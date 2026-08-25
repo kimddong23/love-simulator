@@ -99,6 +99,11 @@ class LoveSimulator {
             return;
         }
 
+        if (this.paused && event.key === "Tab") {
+            this.trapPauseFocus(event);
+            return;
+        }
+
         if (this.currentScreen === "game") {
             if (event.key === "Escape") {
                 event.preventDefault();
@@ -149,6 +154,24 @@ class LoveSimulator {
         this.switchRankingTab(nextTab.dataset.tab, nextTab);
     }
 
+    trapPauseFocus(event) {
+        const focusableButtons = [
+            ...document.querySelectorAll("#pause-menu button:not(:disabled)"),
+        ];
+        if (focusableButtons.length === 0) {
+            return;
+        }
+
+        const currentIndex = focusableButtons.indexOf(document.activeElement);
+        if (event.shiftKey && currentIndex <= 0) {
+            event.preventDefault();
+            focusableButtons.at(-1).focus();
+        } else if (!event.shiftKey && currentIndex === focusableButtons.length - 1) {
+            event.preventDefault();
+            focusableButtons[0].focus();
+        }
+    }
+
     async fetchWithRetry(url, maxRetries = 3) {
         let delay = 500;
         for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
@@ -185,6 +208,7 @@ class LoveSimulator {
 
         this.choiceInFlight = true;
         this.setLoading(true);
+        this.playBGM();
         try {
             const gameData = await this.fetchScene(scenarioName, 1);
             this.scenarioName = scenarioName;
@@ -196,8 +220,8 @@ class LoveSimulator {
             this.updateFavorabilityUI();
             this.showScreen("game");
             this.updateScene();
-            this.playBGM();
         } catch (error) {
+            this.stopBGM();
             this.notify("게임을 시작할 수 없습니다. 잠시 후 다시 시도해주세요.");
         } finally {
             this.choiceInFlight = false;
@@ -439,6 +463,7 @@ class LoveSimulator {
             .setAttribute("stroke-dasharray", `${this.favorability}, 100`);
 
         const scoreCircle = document.getElementById("score-circle");
+        scoreCircle.setAttribute("aria-label", `최종 점수 ${this.favorability}점`);
         scoreCircle.classList.remove("perfect", "great", "good", "poor");
         scoreCircle.classList.add(
             this.favorability >= 80
@@ -498,7 +523,12 @@ class LoveSimulator {
     async submitRanking() {
         const input = document.getElementById("nickname-input");
         const button = document.getElementById("submit-ranking-button");
-        const nickname = input.value.trim();
+        const nickname = input.value;
+        if (nickname !== nickname.trim()) {
+            this.notify("닉네임의 앞뒤 공백은 사용할 수 없습니다.");
+            input.focus();
+            return;
+        }
         if (!/^[가-힣a-zA-Z0-9_ ]{2,12}$/.test(nickname)) {
             this.notify("닉네임은 2~12자의 한글, 영문, 숫자, 밑줄, 공백만 사용할 수 있습니다.");
             input.focus();
@@ -583,10 +613,7 @@ class LoveSimulator {
     }
 
     toggleSound() {
-        this.soundEnabled = !this.soundEnabled;
-        document.querySelector("#sound-toggle-button span").textContent = this.soundEnabled
-            ? "🔊"
-            : "🔇";
+        this.setSoundEnabled(!this.soundEnabled);
         if (this.soundEnabled && this.currentScreen === "game") {
             this.playBGM();
         } else if (!this.soundEnabled) {
@@ -594,9 +621,18 @@ class LoveSimulator {
         }
     }
 
+    setSoundEnabled(enabled) {
+        this.soundEnabled = enabled;
+        document.querySelector("#sound-toggle-button span").textContent = enabled
+            ? "🔊"
+            : "🔇";
+    }
+
     playBGM() {
         if (this.soundEnabled) {
-            this.bgmAudio.play().catch(() => {});
+            this.bgmAudio.play().catch(() => {
+                this.setSoundEnabled(false);
+            });
         }
     }
 

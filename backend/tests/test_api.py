@@ -6,7 +6,15 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from app import Ranking, Scenario, Scene, db, normalize_production_origin
+from app import (
+    DEFAULT_SECRET_KEY,
+    Ranking,
+    Scenario,
+    Scene,
+    db,
+    normalize_production_origin,
+    validate_production_secret_key,
+)
 from seed import seed_data, seed_if_empty
 from sqlalchemy.exc import IntegrityError
 
@@ -68,6 +76,14 @@ class TestScenarioEndpoints:
 
 
 class TestConfigurationValidation:
+    @pytest.mark.parametrize("secret_key", [None, "", DEFAULT_SECRET_KEY, "a" * 31])
+    def test_rejects_missing_default_or_short_production_secret_key(self, secret_key):
+        with pytest.raises(RuntimeError, match="at least 32 characters"):
+            validate_production_secret_key(secret_key)
+
+    def test_accepts_valid_production_secret_key(self):
+        validate_production_secret_key("a" * 32)
+
     @pytest.mark.parametrize(
         ("origin", "normalized"),
         [
@@ -128,6 +144,33 @@ class TestRankingEndpoints:
         assert ranking.scenario_title == "친구에서 연인으로 (여사친)"
         assert ranking.play_time == 120
         assert ranking.choices_count == 7
+        assert not hasattr(ranking, "ip_address")
+
+    @pytest.mark.parametrize("nickname", [" Tester", "Tester ", " Tester "])
+    def test_post_ranking_rejects_boundary_whitespace(self, client, nickname):
+        response = client.post(
+            "/api/rankings",
+            json={
+                "scenario_name": "female-friend",
+                "nickname": nickname,
+                "score": 85,
+            },
+        )
+        assert response.status_code == 400
+        assert Ranking.query.count() == 0
+
+    @pytest.mark.parametrize("nickname", ["Test User", "ABCDEFGHIJKL"])
+    def test_post_ranking_accepts_valid_nickname_boundaries(self, client, nickname):
+        response = client.post(
+            "/api/rankings",
+            json={
+                "scenario_name": "female-friend",
+                "nickname": nickname,
+                "score": 85,
+            },
+        )
+        assert response.status_code == 201
+        assert Ranking.query.one().nickname == nickname
 
     def test_post_ranking_invalid_data(self, client):
         """Test POST /api/rankings with missing data"""
@@ -272,6 +315,25 @@ class TestSeedData:
         with app.app_context():
             assert seed_if_empty(str(tmp_path)) is False
             assert Scenario.query.count() == 3
+
+    def test_nonempty_rankings_prevent_non_reset_seeding(self, app, tmp_path):
+        self._write_scenario(tmp_path)
+        with app.app_context():
+            for scenario in Scenario.query.all():
+                db.session.delete(scenario)
+            ranking = Ranking(
+                nickname="Tester",
+                score=85,
+                scenario_name="female-friend",
+                scenario_title="친구에서 연인으로 (여사친)",
+            )
+            db.session.add(ranking)
+            db.session.commit()
+
+            assert Scenario.query.count() == 0
+            assert seed_if_empty(str(tmp_path)) is False
+            assert seed_data(reset=False, data_dir=str(tmp_path)) is False
+            assert Ranking.query.one().id == ranking.id
 
     def test_seed_replaces_data_and_validates_before_mutation(self, app, tmp_path):
         self._write_scenario(tmp_path)
