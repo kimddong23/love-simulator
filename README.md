@@ -5,7 +5,7 @@
 ## 화면
 
 <p align="center">
-  <img src="docs/gifs/homepage-scroll.gif" width="360" alt="Love Simulator 메인 화면을 위에서 아래로 스크롤하는 모습">
+  <img src="https://raw.githubusercontent.com/NLP-team5/love-simulator/fe01a91f0882a50e91bec305e48fc91bb264b486/docs/gifs/homepage-scroll.gif" width="360" alt="Love Simulator 메인 화면을 위에서 아래로 스크롤하는 모습">
 </p>
 
 ## 핵심 기능
@@ -21,15 +21,15 @@
 
 ### 여사친
 
-<img src="docs/gifs/female-friend.gif" width="420" alt="여사친 시나리오 플레이">
+<img src="https://raw.githubusercontent.com/NLP-team5/love-simulator/fe01a91f0882a50e91bec305e48fc91bb264b486/docs/gifs/female-friend.gif" width="420" alt="여사친 시나리오 플레이">
 
 ### 남사친
 
-<img src="docs/gifs/male-friend.gif" width="420" alt="남사친 시나리오 플레이">
+<img src="https://raw.githubusercontent.com/NLP-team5/love-simulator/fe01a91f0882a50e91bec305e48fc91bb264b486/docs/gifs/male-friend.gif" width="420" alt="남사친 시나리오 플레이">
 
 ### 선생님
 
-<img src="docs/gifs/teacher.gif" width="420" alt="선생님 시나리오 플레이">
+<img src="https://raw.githubusercontent.com/NLP-team5/love-simulator/fe01a91f0882a50e91bec305e48fc91bb264b486/docs/gifs/teacher.gif" width="420" alt="선생님 시나리오 플레이">
 
 ## 빠른 시작
 
