@@ -22,13 +22,17 @@ API 엔드포인트:
 
 import logging
 import os
+import re
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 from flask import Flask, abort, jsonify, request
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import and_, or_
+from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
 # 로깅 설정
@@ -38,13 +42,60 @@ logger = logging.getLogger(__name__)
 # Flask 앱 초기화
 app = Flask(__name__, static_folder="../frontend", static_url_path="")
 
-# CORS 설정 - 보안성 개선
-if os.environ.get("FLASK_ENV") == "production":
-    # 프로덕션에서는 특정 도메인만 허용
-    CORS(app, origins=["https://yourdomain.com"])
+IS_PRODUCTION = os.environ.get("FLASK_ENV") == "production"
+DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
+
+
+def normalize_production_origin(origin):
+    parsed_origin = urlparse(origin)
+    try:
+        port = parsed_origin.port
+    except ValueError as error:
+        raise RuntimeError(
+            "CORS_ALLOWED_ORIGINS must contain comma-separated HTTPS origins."
+        ) from error
+
+    hostname = parsed_origin.hostname
+    if (
+        parsed_origin.scheme != "https"
+        or not hostname
+        or not re.fullmatch(r"[A-Za-z0-9.-]+", hostname)
+        or parsed_origin.username
+        or parsed_origin.password
+        or parsed_origin.path
+        or parsed_origin.params
+        or parsed_origin.query
+        or parsed_origin.fragment
+    ):
+        raise RuntimeError(
+            "CORS_ALLOWED_ORIGINS must contain comma-separated HTTPS origins."
+        )
+
+    normalized_origin = f"https://{hostname.lower()}"
+    if port and port != 443:
+        normalized_origin = f"{normalized_origin}:{port}"
+    return normalized_origin
+
+
+if IS_PRODUCTION:
+    secret_key = os.environ.get("SECRET_KEY")
+    configured_origins = [
+        origin.strip()
+        for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
+    ]
+    if not secret_key or secret_key == DEFAULT_SECRET_KEY:
+        raise RuntimeError("Production requires a non-development SECRET_KEY.")
+    if not configured_origins:
+        raise RuntimeError("Production requires CORS_ALLOWED_ORIGINS.")
+    allowed_origins = [
+        normalize_production_origin(origin) for origin in configured_origins
+    ]
 else:
-    # 개발환경에서는 localhost 허용
-    CORS(app, origins=["http://localhost:*", "http://127.0.0.1:*"])
+    secret_key = os.environ.get("SECRET_KEY", DEFAULT_SECRET_KEY)
+    allowed_origins = [r"https?://(localhost|127\.0\.0\.1)(:\d+)?$"]
+
+CORS(app, origins=allowed_origins)
 
 # 데이터베이스 경로를 절대 경로로 명확하게 지정
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -56,37 +107,23 @@ app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
     "DATABASE_URL", f"sqlite:///{db_path}"
 )
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["JSON_AS_ASCII"] = False
-app.config["SECRET_KEY"] = os.environ.get(
-    "SECRET_KEY", "dev-secret-key-change-in-production"
+app.json.ensure_ascii = False
+app.config["SECRET_KEY"] = secret_key
+
+rate_limit_storage_uri = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
+if IS_PRODUCTION and rate_limit_storage_uri == "memory://":
+    raise RuntimeError("Production requires a shared RATELIMIT_STORAGE_URI.")
+
+limiter = Limiter(
+    app=app,
+    key_func=get_remote_address,
+    default_limits=(
+        ["1000 per day", "200 per hour"]
+        if IS_PRODUCTION
+        else ["10000 per day", "1000 per hour"]
+    ),
+    storage_uri=rate_limit_storage_uri,
 )
-
-# 프로덕션 환경에서 보안 경고
-if (
-    os.environ.get("FLASK_ENV") == "production"
-    and app.config["SECRET_KEY"] == "dev-secret-key-change-in-production"
-):
-    logger.warning(
-        "🚨 SECURITY WARNING: Using default SECRET_KEY in production! Set SECRET_KEY environment variable."
-    )
-
-# Rate limiting 설정 - 개발환경에서는 여유롭게 설정
-if os.environ.get("FLASK_ENV") == "production":
-    # 프로덕션에서는 엄격한 제한
-    limiter = Limiter(
-        app=app,
-        key_func=get_remote_address,
-        default_limits=["1000 per day", "200 per hour"],
-        storage_uri="memory://",
-    )
-else:
-    # 개발환경에서는 느슨한 제한
-    limiter = Limiter(
-        app=app,
-        key_func=get_remote_address,
-        default_limits=["10000 per day", "1000 per hour"],
-        storage_uri="memory://",
-    )
 
 # 데이터베이스 초기화
 db = SQLAlchemy(app)
@@ -127,9 +164,15 @@ class Scene(db.Model):
         db.String(80), db.ForeignKey("scenario.name"), nullable=False, index=True
     )
     choices = db.relationship(
-        "Choice", backref="scene", lazy="select", cascade="all, delete-orphan"
+        "Choice",
+        backref="scene",
+        lazy="select",
+        cascade="all, delete-orphan",
+        order_by="Choice.id",
     )
-    __table_args__ = (db.Index("idx_scenario_scene", "scenario_name", "sceneId"),)
+    __table_args__ = (
+        db.UniqueConstraint("scenario_name", "sceneId", name="uq_scenario_scene"),
+    )
 
     def to_dict(self):
         return {
@@ -174,11 +217,15 @@ class Ranking(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nickname = db.Column(db.String(80), nullable=False, index=True)
     score = db.Column(db.Integer, nullable=False, index=True)
+    scenario_name = db.Column(db.String(80), nullable=False, index=True)
     scenario_title = db.Column(db.String(120), nullable=False, index=True)
     play_time = db.Column(db.Integer)
     choices_count = db.Column(db.Integer)
     timestamp = db.Column(
-        db.DateTime, default=lambda: datetime.now(timezone.utc), index=True
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+        index=True,
     )
     ip_address = db.Column(db.String(45))
 
@@ -191,7 +238,7 @@ def get_scenarios():
     Returns:
         JSON: 시나리오 목록 (name, title, description)
     """
-    scenarios = Scenario.query.all()
+    scenarios = Scenario.query.order_by(Scenario.name.asc()).all()
     return jsonify(
         [
             {"name": s.name, "title": s.title, "description": s.description}
@@ -232,10 +279,12 @@ def get_rankings():
     최대 100개까지 제한됩니다.
 
     Returns:
-        JSON: 랭킹 목록 (nickname, score, scenario_title)
+        JSON: 랭킹 목록 (nickname, score, scenario_name, scenario_title, rank)
     """
     rankings = (
-        Ranking.query.order_by(Ranking.score.desc(), Ranking.timestamp.asc())
+        Ranking.query.order_by(
+            Ranking.score.desc(), Ranking.timestamp.asc(), Ranking.id.asc()
+        )
         .limit(100)
         .all()
     )
@@ -244,9 +293,11 @@ def get_rankings():
             {
                 "nickname": r.nickname,
                 "score": r.score,
+                "scenario_name": r.scenario_name,
                 "scenario_title": r.scenario_title,
+                "rank": rank,
             }
-            for r in rankings
+            for rank, r in enumerate(rankings, start=1)
         ]
     )
 
@@ -257,12 +308,12 @@ def add_ranking():
     """랭킹 등록
 
     새로운 랭킹 데이터를 등록합니다.
-    Rate Limiting: 분당 5개 요청으로 제한
+    Rate Limiting: 분당 50개 요청으로 제한
 
     Request Body:
         nickname (str): 닉네임 (2-20자)
         score (int): 점수 (0-100)
-        scenario_title (str): 시나리오 제목
+        scenario_name (str): 시나리오 이름
         play_time (int, optional): 플레이 시간(초)
         choices_count (int, optional): 선택 횟수
 
@@ -273,40 +324,60 @@ def add_ranking():
         400: 유효성 검사 실패
         500: 서버 오류
     """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        abort(400, description="JSON 객체가 필요합니다.")
+
+    required_fields = ("nickname", "score", "scenario_name")
+    if any(field not in data for field in required_fields):
+        abort(
+            400,
+            description="필수 데이터(nickname, score, scenario_name)가 누락되었습니다.",
+        )
+
+    nickname = data["nickname"]
+    if not isinstance(nickname, str):
+        abort(400, description="닉네임 형식이 잘못되었습니다.")
+    nickname = nickname.strip()
+    if not 2 <= len(nickname) <= 20:
+        abort(400, description="닉네임은 2자에서 20자 사이여야 합니다.")
+    if not re.fullmatch(r"[가-힣a-zA-Z0-9_ ]+", nickname):
+        abort(
+            400,
+            description="닉네임에는 한글, 영문, 숫자, 밑줄, 공백만 사용 가능합니다.",
+        )
+
+    score = data["score"]
+    if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100:
+        abort(400, description="점수는 0과 100 사이의 정수여야 합니다.")
+
+    scenario_name = data["scenario_name"]
+    if not isinstance(scenario_name, str):
+        abort(400, description="시나리오 형식이 잘못되었습니다.")
+    optional_values = {}
+    for field in ("play_time", "choices_count"):
+        if field in data:
+            value = data[field]
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or not 0 <= value <= 2_147_483_647
+            ):
+                abort(400, description=f"{field}은 0 이상의 정수여야 합니다.")
+            optional_values[field] = value
+
     try:
-        data = request.json
-        if not data or not all(
-            k in data for k in ["nickname", "score", "scenario_title"]
-        ):
-            abort(
-                400,
-                description="필수 데이터(nickname, score, scenario_title)가 누락되었습니다.",
-            )
-
-        nickname = data["nickname"].strip()
-        if not (2 <= len(nickname) <= 20):
-            abort(400, description="닉네임은 2자에서 20자 사이여야 합니다.")
-
-        # 닉네임 유효성 검사 (특수문자 제한)
-        import re
-
-        if not re.match(r"^[가-힣a-zA-Z0-9_\s]+$", nickname):
-            abort(
-                400,
-                description="닉네임에는 한글, 영문, 숫자, 밑줄, 공백만 사용 가능합니다.",
-            )
-
-        # 점수 유효성 검사
-        score = int(data["score"])
-        if not (0 <= score <= 100):
-            abort(400, description="점수는 0과 100 사이여야 합니다.")
+        scenario = Scenario.query.filter_by(name=scenario_name).first()
+        if not scenario:
+            abort(400, description="존재하지 않는 시나리오입니다.")
 
         new_ranking = Ranking(
             nickname=nickname,
             score=score,
-            scenario_title=data["scenario_title"],
-            play_time=data.get("play_time"),
-            choices_count=data.get("choices_count"),
+            scenario_name=scenario.name,
+            scenario_title=scenario.title,
+            play_time=optional_values.get("play_time"),
+            choices_count=optional_values.get("choices_count"),
             ip_address=get_remote_address(),
         )
         db.session.add(new_ranking)
@@ -314,32 +385,43 @@ def add_ranking():
 
         rank_count = (
             Ranking.query.filter(
-                Ranking.score > new_ranking.score,
-                Ranking.scenario_title == data["scenario_title"],
+                or_(
+                    Ranking.score > new_ranking.score,
+                    and_(
+                        Ranking.score == new_ranking.score,
+                        or_(
+                            Ranking.timestamp < new_ranking.timestamp,
+                            and_(
+                                Ranking.timestamp == new_ranking.timestamp,
+                                Ranking.id < new_ranking.id,
+                            ),
+                        ),
+                    ),
+                )
             ).count()
             + 1
         )
 
         return jsonify({"message": "랭킹이 등록되었습니다!", "rank": rank_count}), 201
-    except (ValueError, TypeError):
-        abort(400, description="잘못된 데이터 형식입니다.")
-    except Exception as e:
+    except SQLAlchemyError as e:
         db.session.rollback()
         logger.error(f"Ranking submission error: {e}", exc_info=True)
         abort(500)
 
 
 # ===== 메인 HTML 및 정적 파일 서빙 =====
-# Flask 생성자에서 static_folder를 올바르게 지정했으므로,
-# Flask가 자동으로 / 경로 요청 시 frontend/index.html 파일을 찾아 제공하고,
-# style.css, script.js, images/ 등 다른 모든 정적 파일도 자동으로 처리합니다.
 @app.errorhandler(404)
 def not_found_error(e):
     """404 에러 핸들러
 
-    API 요청이 아닌 경우 index.html을 반환하여 SPA 라우팅을 지원합니다.
+    확장자가 없는 브라우저 경로만 index.html로 처리해 SPA 라우팅을 지원합니다.
     """
-    if not request.path.startswith("/api/"):
+    is_api_path = request.path == "/api" or request.path.startswith("/api/")
+    resource_name = request.path.rsplit("/", maxsplit=1)[-1]
+    is_navigation_request = request.method in {"GET", "HEAD"} and (
+        not resource_name or "." not in resource_name
+    )
+    if not is_api_path and is_navigation_request:
         return app.send_static_file("index.html")
     return (
         jsonify(error="Not Found", message="요청한 API 리소스를 찾을 수 없습니다."),
@@ -364,4 +446,16 @@ def handle_error(e):
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
-    app.run(host="127.0.0.1", port=8000, debug=True)
+        import sys
+
+        sys.modules.setdefault("app", sys.modules[__name__])
+        from seed import seed_if_empty
+
+        seed_if_empty()
+    port = int(os.environ.get("PORT", "8000"))
+    debug = not IS_PRODUCTION and os.environ.get("FLASK_DEBUG", "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    app.run(host="0.0.0.0", port=port, debug=debug)

@@ -1,211 +1,146 @@
 # Love Simulator
 
-[![Made with Python](https://img.shields.io/badge/Made%20with-Python-1f425f.svg)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-2.0+-blue.svg)](https://flask.palletsprojects.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![GitHub](https://img.shields.io/badge/GitHub-NLP--team5-blue)](https://github.com/NLP-team5)
+선택이 관계와 결말을 바꾸는 웹 기반 인터랙티브 시뮬레이션입니다. Flask API와 Vanilla JavaScript 클라이언트로 구성했으며, 세 가지 시나리오와 전역 리더보드를 제공합니다.
 
-**인터랙티브 연애 시뮬레이션 게임** - 다양한 시나리오를 통해 선택이 관계에 미치는 영향을 체험해보세요!
+## 화면
 
-## 주요 특징
+<p align="center">
+  <img src="docs/screenshots/start-screen.png" width="360" alt="Love Simulator 시나리오 선택 화면">
+</p>
 
-- **3가지 독립적인 스토리라인**: 여사친, 남사친, 선생님 시나리오
-- **실시간 호감도 시스템**: 선택에 따른 즉각적인 시각적 피드백
-- **글로벌 랭킹 시스템**: 다른 플레이어들과 점수 경쟁
-- **업적 시스템**: 숨겨진 도전 과제들 발견
-- **부드러운 애니메이션**: 몰입감 있는 UI/UX 경험
-- **반응형 디자인**: 모바일과 데스크톱 모두 지원
+메인 화면 스크린샷은 `2880×2000` PNG 원본입니다.
 
-## 기술 스택
+## 핵심 기능
 
-### Frontend
-- **Core**: HTML5, CSS3, Vanilla JavaScript
-- **Architecture**: 단일 JavaScript 클래스 기반 구조 (SimpleLoveSimulator)
-- **Design**: 반응형 디자인 (CSS Grid, Flexbox)
-- **Audio**: Web Audio API를 활용한 사운드 시스템
-- **Accessibility**: ARIA 레이블, 스크린 리더 지원
+- **세 가지 스토리**: 여사친, 남사친, 선생님 시나리오
+- **분기형 진행**: 선택에 따른 호감도 변화와 여러 엔딩
+- **결과 분석**: 가장 좋았던 선택과 아쉬운 선택 표시
+- **리더보드**: 시나리오가 검증된 전역 점수 순위
+- **접근성**: 선택지는 네이티브 버튼이며 숫자키 `1`~`9`, Enter/Space, Escape를 지원
+- **운영 안전성**: 입력 검증, 요청 제한, 프로덕션 CORS·비밀키 검증, Docker Compose 지원
 
-### Backend
-- **Framework**: Python Flask 3.0+
-- **Database**: SQLAlchemy ORM with SQLite/PostgreSQL
-- **Security**: Flask-CORS, Flask-Limiter, Rate Limiting
-- **API**: RESTful API with comprehensive error handling
-- **Monitoring**: 헬스체크, 로깅, 성능 모니터링
+## 시나리오 플레이
 
-### DevOps & Infrastructure
-- **Containerization**: Docker, Docker Compose
-- **CI/CD**: GitHub Actions (자동 테스트, 빌드, 배포)
-- **Security**: Vulnerability scanning, Code quality checks
-- **Monitoring**: Health checks, Uptime monitoring
-- **Reverse Proxy**: Nginx with SSL termination
+각 GIF는 Chrome에서 시나리오 선택부터 엔딩과 결과 화면까지 실제로 진행한 고해상도 플레이 기록입니다.
 
-## 설치 및 실행
+### 여사친
 
-### 1. 저장소 클론
+<img src="docs/gifs/female-friend.gif" width="420" alt="여사친 시나리오 전체 플레이">
+
+### 남사친
+
+<img src="docs/gifs/male-friend.gif" width="420" alt="남사친 시나리오 전체 플레이">
+
+### 선생님
+
+<img src="docs/gifs/teacher.gif" width="420" alt="선생님 시나리오 전체 플레이">
+
+## 빠른 시작
+
+### 요구 사항
+
+- Python 3.11 이상
+- 최신 Chromium 계열 또는 Firefox/Safari 브라우저
+
+### 로컬 실행
+
 ```bash
-git clone <repository-url>
+git clone https://github.com/NLP-team5/love-simulator.git
 cd love-simulator
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt pytest
+FLASK_DEBUG=1 python backend/app.py
 ```
 
-### 2. Python 가상환경 설정
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-```
+브라우저에서 `http://localhost:8000`을 엽니다. 데이터베이스가 비어 있으면 시작 시 `data/`의 시나리오를 자동으로 적재합니다.
 
-### 3. 의존성 설치
-```bash
-pip install -r requirements.txt
-```
+### 게임 흐름
 
-### 4. 서버 실행
-```bash
-python app.py
-```
+1. 시작 화면에서 시나리오를 선택합니다.
+2. 대화마다 원하는 선택지를 고릅니다.
+3. 호감도와 대화 흐름이 즉시 반영됩니다.
+4. 엔딩에서 결과를 확인하고 닉네임으로 점수를 등록합니다.
+5. 리더보드에서 전체 또는 시나리오별 순위를 확인합니다.
 
-서버가 `http://localhost:8000`에서 실행됩니다.
+## 데이터 관리
 
-### 5. 프론트엔드 접속
-브라우저에서 `http://localhost:8000`로 접속하면 게임을 플레이할 수 있습니다.
-
-## 프로젝트 구조
-
-```
-love-simulator/
-├── frontend/               # 웹 프론트엔드
-│   ├── index.html            # 메인 HTML
-│   ├── style.css             # CSS 스타일시트
-│   ├── simple-app.js         # 게임 로직 (메인 JavaScript)
-│   ├── manifest.json         # PWA 매니페스트
-│   ├── sounds/               # 음향 파일
-│   │   ├── bgm.mp3          # 배경음악
-│   │   ├── select.mp3       # 선택 효과음
-│   │   └── success.mp3      # 성공 음악
-│   └── images/              # 게임 이미지 파일들
-│       ├── female_friend_*.png
-│       ├── male_friend_*.png
-│       └── teacher_*.png
-├── backend/               # Flask 백엔드 서버
-│   ├── app.py               # 메인 서버 애플리케이션
-│   ├── requirements.txt     # Python 의존성
-│   └── instance/           # SQLite 데이터베이스 (자동 생성)
-├── data/                 # 게임 시나리오 데이터
-│   ├── female-friend.json
-│   ├── male-friend.json
-│   └── teacher.json
-└── 설정 파일들
-    ├── README.md           # 프로젝트 문서
-    ├── DEVELOPMENT.md      # 개발 가이드
-    ├── LICENSE            # 라이선스
-    └── .gitignore        # Git 무시 파일
-```
-
-## 게임 플레이
-
-1. **시나리오 선택**: 메인 화면에서 원하는 시나리오를 선택
-2. **대화 진행**: AI 캐릭터와의 대화에서 선택지를 고름
-3. **호감도 관리**: 선택에 따라 호감도가 변화
-4. **엔딩 확인**: 최종 점수와 결과 분석 확인
-5. **랭킹 등록**: 닉네임을 입력하여 랭킹에 등록
-
-## 업적 시스템
-
-- **첫 만남**: 첫 게임 시작
-- **완벽한 사랑**: 호감도 100 달성
-- **연애 고수**: 80점 이상 달성
-- **탐험가**: 모든 시나리오 플레이
-- 그 외 다양한 숨겨진 업적들...
-
-## 성능 최적화 권장사항
-
-### 이미지 최적화
-현재 캐릭터 이미지 파일들이 1.6MB+ 크기입니다. 프로덕션 배포 시 다음 최적화를 권장합니다:
+시나리오 원본은 `data/*.json`입니다. 각 파일의 `sceneId`는 고유해야 하며, `nextSceneId`는 같은 시나리오의 장면 또는 종료 값 `999`를 가리켜야 합니다. 시드 도구는 모든 파일을 검증한 뒤 한 트랜잭션으로 반영합니다.
 
 ```bash
-# WebP 형식으로 변환 (약 70% 크기 감소)
-cwebp -q 80 image.png -o image.webp
+# 데이터베이스가 비어 있을 때만 적재
+python backend/seed.py --if-empty
 
-# 또는 PNG 최적화
-pngquant --quality=65-80 image.png
+# 기존 시나리오와 리더보드를 모두 삭제한 뒤 다시 적재
+python backend/seed.py
 ```
 
-### 프로덕션 배포 체크리스트
-- [ ] 환경변수 `SECRET_KEY` 설정 (보안)
-- [ ] `FLASK_ENV=production` 설정
-- [ ] 이미지 파일 최적화
-- [ ] CDN 적용 고려
-- [ ] 데이터베이스 백업 전략 수립
+두 번째 명령은 데이터를 복구할 수 없게 삭제하므로 개발·데모 환경에서만 사용합니다.
 
-## 개발 정보
+## API
 
-### API 엔드포인트
-- `GET /api/scenarios` - 시나리오 목록 조회
-- `GET /api/<scenario>/<scene_id>` - 특정 장면 조회
-- `GET /api/rankings` - 랭킹 조회
-- `POST /api/rankings` - 랭킹 등록
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| `GET` | `/api/scenarios` | 시나리오 목록 |
+| `GET` | `/api/<scenario_name>/<scene_id>` | 장면과 선택지 |
+| `GET` | `/api/rankings` | 전역 리더보드 |
+| `POST` | `/api/rankings` | 점수 등록 |
 
-## 배포
+점수 등록 예시:
 
-### Docker를 사용한 간편 배포
+```json
+{
+  "nickname": "플레이어",
+  "score": 85,
+  "scenario_name": "female-friend",
+  "play_time": 300,
+  "choices_count": 10
+}
+```
+
+`nickname`은 2~20자의 한글·영문·숫자·밑줄·공백만 허용하며, `score`는 0~100 정수여야 합니다. 서버는 `scenario_name`을 검증한 뒤 시나리오 제목을 직접 결정합니다.
+
+## Docker Compose
 
 ```bash
-# 1. 환경변수 설정
 cp .env.example .env
-# .env 파일을 편집하여 프로덕션 설정 적용
-
-# 2. Docker Compose로 실행
-docker-compose up -d
-
-# 3. Nginx 프록시와 함께 실행 (프로덕션)
-docker-compose --profile production up -d
+docker compose up --build
 ```
 
-### 수동 배포
+기본 개발 주소는 `http://localhost:8000`입니다. 외부 포트를 바꾸려면 `.env`의 `HOST_PORT`를 변경하고, `CORS_ALLOWED_ORIGINS`도 실제 브라우저 원점과 일치시킵니다.
+
+프로덕션에서는 다음 설정이 필요합니다.
+
+| 환경 변수 | 설명 |
+| --- | --- |
+| `FLASK_ENV=production` | 프로덕션 보안 검증 활성화 |
+| `SECRET_KEY` | 충분히 긴 무작위 비밀키 |
+| `CORS_ALLOWED_ORIGINS` | 쉼표로 구분한 실제 HTTPS 브라우저 원점 |
+| `HOST_PORT` | 호스트에 공개할 포트. 컨테이너 내부 포트는 항상 8000 |
+| `DATABASE_URL` | 선택 사항. 기본값은 영속 SQLite 볼륨 |
+| `WEB_CONCURRENCY` | Gunicorn 워커 수 |
+
+Compose는 SQLite 데이터 볼륨과 Redis 기반 요청 제한 저장소를 함께 실행합니다.
+
+## 검증
 
 ```bash
-# 1. Docker 이미지 빌드
-docker build -t love-simulator .
-
-# 2. 컨테이너 실행
-docker run -d \
-  --name love-simulator \
-  -p 8000:8000 \
-  --env-file .env \
-  --restart unless-stopped \
-  love-simulator
+python -m pytest backend/tests -q
 ```
 
-### 환경변수 설정
-프로덕션 배포 시 반드시 설정해야 할 환경변수:
-- `SECRET_KEY`: Flask 비밀 키 (필수, 32자 이상)
-- `DATABASE_URL`: 데이터베이스 URL
-- `FLASK_ENV`: production (보안 강화)
-- `ALLOWED_ORIGINS`: CORS 허용 도메인
-- `LOG_LEVEL`: 로그 레벨 (INFO/WARNING/ERROR)
+현재 API·시드·라우팅 검증은 36개 테스트로 구성되어 있습니다. Chrome 기반 점검에서는 세 시나리오의 모든 선택지 82개를 실행하고, 게임 진행·랭킹 등록·콘솔·네트워크 오류를 확인했습니다.
+
+## 구조
+
+```text
+backend/             Flask API, 데이터 모델, 시드 도구, 테스트
+frontend/            단일 브라우저 애플리케이션과 정적 자산
+data/                시나리오 JSON 원본
+docs/screenshots/    README 고해상도 스크린샷
+docs/gifs/           시나리오별 전체 플레이 GIF
+```
 
 ## 라이선스
 
-이 프로젝트는 개인 학습 목적으로 제작되었습니다.
-
-## 기여하기
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 개발팀
-
-### Core Team
-- **신주용** ([@kimddong23](https://github.com/kimddong23)) - PM & Full-stack Developer
-- **김현웅** ([@KimHW1999](https://github.com/KimHW1999)) - Data Engineer & AI Specialist
-- **김남현** ([@KIMNAMHYEON](https://github.com/KIMNAMHYEON)) - Data Collector & Visual Designer
-- **김동준** ([@djun604](https://github.com/djun604)) - Data Collector & Sound Designer
-
-자세한 기여 내역은 [AUTHORS.md](./AUTHORS.md)를 참조하세요.
-
-## 문의
-
-프로젝트에 대한 문의사항이 있으시면 이슈를 등록해 주세요.
+MIT License. 자세한 기여 내역은 [AUTHORS.md](./AUTHORS.md)를 참조하세요.

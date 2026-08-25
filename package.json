@@ -4,8 +4,9 @@
   "description": "Interactive love simulation game with multiple scenarios",
   "main": "frontend/index.html",
   "scripts": {
-    "start": "cd backend && python app.py",
-    "dev": "cd backend && python app.py",
+    "start": "cd backend && python seed.py --if-empty && python app.py",
+    "dev": "cd backend && python seed.py --if-empty && FLASK_DEBUG=1 python app.py",
+    "test": "python -m pytest backend/tests -q",
     "setup": "cd backend && python -m pip install -r ../requirements.txt",
     "seed": "cd backend && python seed.py",
     "clean": "find . -name '*.pyc' -delete && find . -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true"
@@ -25,10 +26,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yourusername/love-simulator.git"
+    "url": "git+https://github.com/NLP-team5/love-simulator.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/love-simulator/issues"
+    "url": "https://github.com/NLP-team5/love-simulator/issues"
   },
-  "homepage": "https://github.com/yourusername/love-simulator#readme"
+  "homepage": "https://github.com/NLP-team5/love-simulator#readme"
 }

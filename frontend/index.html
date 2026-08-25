@@ -7,28 +7,9 @@
     <meta name="keywords" content="게임, 시뮬레이션, 연애, 인터랙티브, 스토리">
     <meta name="author" content="shinjuyong">
 
-    <!-- Open Graph Meta Tags -->
-    <meta property="og:title" content="Love Simulator - 연애 시뮬레이션 게임">
-    <meta property="og:description" content="다양한 시나리오를 통해 선택이 관계에 미치는 영향을 체험해보세요!">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://love-simulator.com">
-    <meta property="og:image" content="/images/og-image.png">
-
-    <!-- Twitter Card Meta Tags -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Love Simulator">
-    <meta name="twitter:description" content="인터랙티브 연애 시뮬레이션 게임">
-    <meta name="twitter:image" content="/images/twitter-card.png">
-
-    <!-- Favicon -->
-    <link rel="icon" href="/favicon.ico" type="image/x-icon">
-    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-
     <!-- Theme Color -->
     <meta name="theme-color" content="#FF6B9D">
-
-    <!-- Manifest for PWA -->
-    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
     <title>Love Simulator 💖 - 연애 시뮬레이션 게임</title>
 
@@ -44,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 
-    <!-- Critical CSS Inline (Production only) -->
+    <!-- Critical CSS -->
     <style>
         /* Critical above-the-fold styles */
         body { margin: 0; font-family: 'Noto Sans KR', sans-serif; }
@@ -73,8 +54,10 @@
     </style>
 </head>
 <body>
+    <a href="#app-container" class="skip-link">메인 컨텐츠로 건너뛰기</a>
+
     <!-- Application Container -->
-    <div id="app-container" class="app-container">
+    <div id="app-container" class="app-container" tabindex="-1">
 
         <!-- Start Screen -->
         <div id="start-screen" class="screen active" role="main">
@@ -95,7 +78,6 @@
                                  aria-label="여사친 시나리오 선택">
                             <div class="card-image">
                                 <img src="images/female_friend_main.png"
-                                     onerror="this.src='https://via.placeholder.com/300x150/FF6B9D/FFFFFF?text=여사친'"
                                      alt="친구에서 연인으로"
                                      loading="lazy">
                             </div>
@@ -119,7 +101,6 @@
                                  aria-label="남사친 시나리오 선택">
                             <div class="card-image">
                                 <img src="images/male_friend_main.png"
-                                     onerror="this.src='https://via.placeholder.com/300x150/4CAF50/FFFFFF?text=남사친'"
                                      alt="친구에서 연인으로"
                                      loading="lazy">
                             </div>
@@ -143,7 +124,6 @@
                                  aria-label="선생님 시나리오 선택">
                             <div class="card-image">
                                 <img src="images/teacher_main.png"
-                                     onerror="this.src='https://via.placeholder.com/300x150/2196F3/FFFFFF?text=선생님'"
                                      alt="선생님"
                                      loading="lazy">
                             </div>
@@ -206,7 +186,6 @@
                     <div class="character-container">
                         <img id="character-image"
                              class="character-image"
-                             src=""
                              alt="상대 캐릭터"
                              loading="eager">
                         <div class="character-mood" id="character-mood" aria-live="polite" aria-label="캐릭터 감정">😐</div>
@@ -232,9 +211,9 @@
             </div>
 
             <!-- Pause Menu -->
-            <div id="pause-menu" class="pause-menu hidden" role="dialog" aria-label="일시정지 메뉴">
+            <div id="pause-menu" class="pause-menu hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
                 <div class="pause-content">
-                    <h3>일시정지</h3>
+                    <h3 id="pause-title">일시정지</h3>
                     <nav class="pause-nav">
                         <button id="resume-game" class="menu-button" aria-label="게임 재개">게임 재개</button>
                         <button id="restart-game" class="menu-button" aria-label="게임 다시 시작">다시 시작</button>
@@ -306,29 +285,33 @@
                     </h2>
                     <nav class="ranking-tabs" role="tablist" aria-label="랭킹 카테고리">
                         <button class="tab-button active"
+                                id="ranking-tab-all"
                                 data-tab="all"
                                 role="tab"
                                 aria-selected="true"
-                                aria-controls="ranking-items">전체</button>
+                                aria-controls="ranking-panel">전체</button>
                         <button class="tab-button"
+                                id="ranking-tab-female-friend"
                                 data-tab="female-friend"
                                 role="tab"
                                 aria-selected="false"
-                                aria-controls="ranking-items">여사친</button>
+                                aria-controls="ranking-panel">여사친</button>
                         <button class="tab-button"
+                                id="ranking-tab-male-friend"
                                 data-tab="male-friend"
                                 role="tab"
                                 aria-selected="false"
-                                aria-controls="ranking-items">남사친</button>
+                                aria-controls="ranking-panel">남사친</button>
                         <button class="tab-button"
+                                id="ranking-tab-teacher"
                                 data-tab="teacher"
                                 role="tab"
                                 aria-selected="false"
-                                aria-controls="ranking-items">선생님</button>
+                                aria-controls="ranking-panel">선생님</button>
                     </nav>
                 </header>
 
-                <main class="ranking-list" role="tabpanel" aria-labelledby="ranking-title">
+                <main id="ranking-panel" class="ranking-list" role="tabpanel" aria-labelledby="ranking-tab-all">
                     <div class="ranking-item-header" role="row">
                         <span role="columnheader">순위</span>
                         <span role="columnheader">닉네임</span>
@@ -337,7 +320,7 @@
                     </div>
                     <div id="ranking-items"
                          class="ranking-items"
-                         role="table"
+                         role="list"
                          aria-label="랭킹 목록"
                          aria-live="polite"></div>
                 </main>
@@ -369,18 +352,7 @@
         <p>이 게임은 키보드와 마우스로 조작할 수 있습니다. 숫자키 1-9로 선택지를 빠르게 선택할 수 있고, ESC키로 일시정지할 수 있습니다.</p>
     </div>
 
-    <!-- Skip Link for Screen Readers -->
-    <a href="#app-container" class="skip-link">메인 컨텐츠로 건너뛰기</a>
-
     <!-- Simple JavaScript Application -->
     <script src="simple-app.js"></script>
-
-    <!-- Analytics (Production only) -->
-    <script>
-        if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-            // Google Analytics 또는 다른 분석 도구 삽입
-            console.log('Production environment - Analytics enabled');
-        }
-    </script>
 </body>
 </html>

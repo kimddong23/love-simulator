@@ -81,8 +81,8 @@
     {
       "sceneId": 14, "aiLine": "물론이지. 마침 잘 됐네. 자네 혹시 학부 연구생이나 데이터 분석 공모전 같은 거에 관심 있나?", "characterMood": "suggesting", "characterImage": "images/teacher_3.png",
       "userCards": [
-        { "cardId": "14A", "text": "네! 엄청 관심 많아요! 좋은 기회가 있을까요?", "nextSceneId": 999, "favorability": 20 },
-        { "cardId": "14B", "text": "아직은... 제가 그런 걸 할 실력이 안되는 것 같아요.", "nextSceneId": 999, "favorability": -5 }
+        { "cardId": "14A", "text": "네! 엄청 관심 많아요! 좋은 기회가 있을까요?", "nextSceneId": 31, "favorability": 20 },
+        { "cardId": "14B", "text": "아직은... 제가 그런 걸 할 실력이 안되는 것 같아요.", "nextSceneId": 99, "favorability": -5 }
       ]
     },
     {

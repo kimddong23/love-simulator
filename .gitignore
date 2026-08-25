@@ -90,3 +90,6 @@ node_modules/
 
 # Claude Code settings
 .claude/
+
+# GJC session metadata
+.gjc/

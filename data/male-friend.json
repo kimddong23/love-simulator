@@ -66,8 +66,8 @@
     {
       "sceneId": 9, "aiLine": "가끔은 우리가 정말 친구일까 하는 생각이 들어.", "characterMood": "thoughtful", "characterImage": "images/male_friend_4.png",
       "userCards": [
-        { "cardId": "9A", "text": "나는 이미 답을 찾은 것 같아.", "nextSceneId": 999, "favorability": 10 },
-        { "cardId": "9B", "text": "그런 생각 하지 마. 우린 최고의 친구야.", "nextSceneId": 999, "favorability": -10 }
+        { "cardId": "9A", "text": "나는 이미 답을 찾은 것 같아.", "nextSceneId": 31, "favorability": 10 },
+        { "cardId": "9B", "text": "그런 생각 하지 마. 우린 최고의 친구야.", "nextSceneId": 99, "favorability": -10 }
       ]
     },
     {

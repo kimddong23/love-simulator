@@ -9,6 +9,7 @@ import pytest
 
 # Add backend directory to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+os.environ["DATABASE_URL"] = "sqlite://"
 
 from app import Choice, Scenario, Scene
 from app import app as flask_app
@@ -21,11 +22,11 @@ def app():
     flask_app.config.update(
         {
             "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
         }
     )
 
     with flask_app.app_context():
+        db.session.remove()
         db.create_all()
 
         # Seed test data
@@ -82,6 +83,7 @@ def app():
         db.session.commit()
 
         yield flask_app
+        db.session.remove()
         db.drop_all()
 
 

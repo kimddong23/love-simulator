@@ -1,68 +1,27 @@
-# Love Simulator Docker Configuration
-# Multi-stage build for optimal production image
+FROM python:3.13-slim
 
-# Build stage
-FROM python:3.11-slim as builder
-
-# Set environment variables
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    APP_PORT=8000
 
-# Create app directory
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
+RUN groupadd --system appuser && useradd --system --gid appuser appuser
 
-# Copy requirements and install Python dependencies
 COPY requirements.txt .
-RUN pip install --user -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Production stage
-FROM python:3.11-slim
-
-# Set environment variables
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/home/appuser/.local/bin:${PATH}" \
-    FLASK_ENV=production \
-    PORT=8000
-
-# Create non-root user
-RUN groupadd -r appuser && useradd -r -g appuser appuser
-
-# Set working directory
-WORKDIR /app
-
-# Copy Python dependencies from builder stage
-COPY --from=builder /root/.local /home/appuser/.local
-
-# Copy application code
 COPY --chown=appuser:appuser backend/ ./backend/
 COPY --chown=appuser:appuser frontend/ ./frontend/
 COPY --chown=appuser:appuser data/ ./data/
-COPY --chown=appuser:appuser requirements.txt .
+RUN mkdir -p /app/backend/instance && chown -R appuser:appuser /app
 
-# Create instance directory for SQLite database
-RUN mkdir -p /app/backend/instance && \
-    chown -R appuser:appuser /app
-
-# Switch to non-root user
 USER appuser
 
-# Initialize database
-RUN cd backend && python seed.py
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('APP_PORT', '8000') + '/api/scenarios', timeout=3)" || exit 1
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:${PORT}/api/scenarios || exit 1
+EXPOSE 8000
 
-# Expose port
-EXPOSE ${PORT}
-
-# Start command
-CMD ["python", "backend/app.py"]
+CMD ["sh", "-c", "python backend/seed.py --if-empty && exec gunicorn --chdir backend --bind 0.0.0.0:${APP_PORT} --workers ${WEB_CONCURRENCY:-2} app:app"]
